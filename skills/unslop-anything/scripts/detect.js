@@ -3416,7 +3416,11 @@ const rules = [
     fix: "Ignore the safe area for backgrounds only, e.g. .background(Color.surface.ignoresSafeArea()).",
     find({ code }) {
       const hits = [];
-      for (const m of matches(/\.ignoresSafeArea\(\s*(?:\.(?:all|container)\s*)?(?:,?\s*edges:\s*\.all\s*)?\)|\.edgesIgnoringSafeArea\(\s*\.all\s*\)/, code)) {
+      // Ignoring both the top and the bottom edge (.vertical or [.top, .bottom]) puts content
+      // under the Dynamic Island and the home indicator just like .all (#744).
+      const edges = String.raw`(?:\.all|\.vertical|\[\s*\.top\s*,\s*\.bottom\s*\]|\[\s*\.bottom\s*,\s*\.top\s*\])`;
+      const re = new RegExp(String.raw`\.ignoresSafeArea\(\s*(?:\.(?:all|container)\s*)?(?:,?\s*edges:\s*${edges}\s*)?\)|\.edgesIgnoringSafeArea\(\s*${edges}\s*\)`);
+      for (const m of matches(re, code)) {
         if (isBackgroundSafeArea(code, m.index)) continue;
         hits.push(m.index);
       }
