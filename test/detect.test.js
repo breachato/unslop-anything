@@ -6294,6 +6294,24 @@ test("drawer-nav catches Android XML's DrawerLayout, androidx and support librar
   assert.deepStrictEqual(drawerLines("<FrameLayout>\n  <!-- <androidx.drawerlayout.widget.DrawerLayout /> -->\n</FrameLayout>\n"), []);
 });
 
+test("drawer-nav catches the Android menu drawable on a View toolbar (issue #724)", () => {
+  const drawerLines = (src, file) =>
+    scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "drawer-nav").map((f) => f.line);
+  const toolbar = (icon) => `<androidx.appcompat.widget.Toolbar\n  android:id="@+id/toolbar"\n  app:navigationIcon="${icon}" />\n`;
+  for (const name of ["ic_menu_24", "ic_menu", "menu", "baseline_menu_24", "ic_baseline_menu_24", "outline_menu_24", "twotone_menu_20"]) {
+    assert.deepStrictEqual(drawerLines(toolbar(`@drawable/${name}`), "activity_main.xml"), [3], name);
+  }
+  assert.deepStrictEqual(drawerLines("binding.toolbar.setNavigationIcon(R.drawable.ic_baseline_menu_24)\n", "MainActivity.kt"), [1]);
+  assert.deepStrictEqual(drawerLines("toolbar.setNavigationIcon(R.drawable.ic_menu_24)\n", "MainActivity.kt"), [1]);
+
+  // Other drawables and menu resources stay quiet.
+  for (const ref of ["@drawable/ic_menu_book_24", "@drawable/ic_more_vert_24", "@drawable/menu_background", "@menu/main_menu"]) {
+    assert.deepStrictEqual(drawerLines(toolbar(ref), "activity_main.xml"), [], ref);
+  }
+  assert.deepStrictEqual(drawerLines("toolbar.inflateMenu(R.menu.main_menu)\n", "MainActivity.kt"), []);
+  assert.deepStrictEqual(drawerLines("toolbar.setNavigationIcon(R.drawable.ic_menu_open_24)\n", "MainActivity.kt"), []);
+});
+
 test("drawer-nav catches React Native's DrawerLayoutAndroid (issue #463)", () => {
   const drawerLines = (src, file = "Drawer.tsx") =>
     scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "drawer-nav").map((f) => f.line);
@@ -7351,6 +7369,20 @@ test("slop-gradient catches Flutter SweepGradient and SwiftUI EllipticalGradient
     lines("// final a = BoxDecoration(gradient: SweepGradient(colors: [Colors.purple, Colors.pink]));\n", "sweep.dart"),
     [],
   );
+});
+
+test("slop-gradient catches SwiftUI .angularGradient and .conicGradient shape styles (issue #718)", () => {
+  const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "slop-gradient").map((f) => f.line);
+  const angular = (stops) => `Circle()\n  .fill(.angularGradient(colors: [${stops}], center: .center, startAngle: .zero, endAngle: .degrees(360)))\n`;
+  const conic = (stops) => `Circle()\n  .strokeBorder(.conicGradient(colors: [${stops}], center: .center), lineWidth: 4)\n`;
+  assert.deepStrictEqual(lines(angular(".purple, .pink, .purple"), "Ring.swift"), [2]);
+  assert.deepStrictEqual(lines(conic(".indigo, .pink"), "Ring.swift"), [2]);
+  // Stops outside the palette stay quiet.
+  assert.deepStrictEqual(lines(angular(".blue, .teal"), "Ring.swift"), []);
+  assert.deepStrictEqual(lines(conic(".orange, .yellow"), "Ring.swift"), []);
+  // So does a file named for an icon, logo or brand.
+  assert.deepStrictEqual(lines(angular(".purple, .pink"), "AppIcon.swift"), []);
+  assert.deepStrictEqual(lines(conic(".indigo, .pink"), "BrandLogo.swift"), []);
 });
 
 test("drawer-nav flags Lucide's Menu only when it is imported from Lucide (issue #518)", () => {
