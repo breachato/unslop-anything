@@ -6539,6 +6539,21 @@ test("drawer-nav catches the Android menu drawable on a View toolbar (issue #724
   assert.deepStrictEqual(drawerLines("toolbar.setNavigationIcon(R.drawable.ic_menu_open_24)\n", "MainActivity.kt"), []);
 });
 
+test("drawer-nav catches Flutter's Symbols.menu and Icons.menu_open (issue #757)", () => {
+  const drawerLines = (src, kind) =>
+    scanSource(src, "lib/home_page.dart", { kind }).filter((f) => f.rule === "drawer-nav").map((f) => f.line);
+  const button = (icon) => `IconButton(icon: const Icon(${icon}), onPressed: openDrawer)\n`;
+  for (const kind of ["mobile", "universal"]) {
+    for (const icon of ["Symbols.menu", "Symbols.menu_rounded", "Symbols.menu_sharp", "Symbols.menu_outlined", "Icons.menu_open", "Icons.menu_open_rounded", "Icons.menu_open_outlined", "Icons.menu_open_sharp"]) {
+      assert.deepStrictEqual(drawerLines(button(icon), kind), [1], `${icon} (${kind})`);
+    }
+  }
+  // Other icons that start with "menu" stay quiet.
+  for (const icon of ["Icons.menu_book", "Symbols.menu_book", "Icons.restaurant_menu"]) {
+    assert.deepStrictEqual(drawerLines(button(icon), "mobile"), [], icon);
+  }
+});
+
 test("drawer-nav catches React Native's DrawerLayoutAndroid (issue #463)", () => {
   const drawerLines = (src, file = "Drawer.tsx") =>
     scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "drawer-nav").map((f) => f.line);
