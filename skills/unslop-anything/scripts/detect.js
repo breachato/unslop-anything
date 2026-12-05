@@ -826,7 +826,8 @@ function jsxElementEnd(text, at) {
 }
 
 function exactIoniconSparkleValue(value, isAngularBinding = false) {
-  const variants = /^(?:sparkles(?:-outline|-sharp)?|sparkles(?:Outline|Sharp))$/;
+  // Material's sparkle in React Native's MaterialIcons set is name="auto-awesome" (#728).
+  const variants = /^(?:sparkles(?:-outline|-sharp)?|sparkles(?:Outline|Sharp)|auto-awesome|auto-fix-(?:high|normal|off))$/;
   let candidate = value.trim();
   if (candidate.startsWith("{") && candidate.endsWith("}")) {
     candidate = candidate.slice(1, -1).trim();

@@ -4019,6 +4019,19 @@ test("sparkle-icon flags Ionicons sparkles-outline and sparkles-sharp on icons",
   assert.deepStrictEqual(rulesFor('<IonIcon title={/"/.source} name="home" />\n'), []);
 });
 
+test("sparkle-icon flags MaterialIcons auto-awesome in React Native (issue #728)", () => {
+  const sparkleLines = (src) => scanSource(src, "AiButton.tsx").filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
+  for (const name of ["auto-awesome", "auto-fix-high", "auto-fix-normal", "auto-fix-off"]) {
+    assert.deepStrictEqual(sparkleLines(`<MaterialIcons name="${name}" size={20} color={tint} />\n`), [1], name);
+  }
+  assert.deepStrictEqual(sparkleLines('<MaterialIcons name={"auto-awesome"} size={20} />\n'), [1]);
+  assert.deepStrictEqual(sparkleLines('<Icon icon="auto-awesome" />\n'), [1]);
+  // Other icons, and the name on a tag that is not an icon, stay quiet.
+  assert.deepStrictEqual(sparkleLines('<MaterialIcons name="auto-awesome-mosaic" />\n'), []);
+  assert.deepStrictEqual(sparkleLines('<MaterialIcons name="auto-awesome-motion" />\n'), []);
+  assert.deepStrictEqual(sparkleLines('<Setting name="auto-awesome" />\n'), []);
+});
+
 test("sparkle-icon flags sparkle-derived SF Symbols but not words containing sparkles", () => {
   const src = [
     "import SwiftUI",
