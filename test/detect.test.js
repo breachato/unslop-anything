@@ -3608,6 +3608,17 @@ test("glow-shadow catches Tailwind sky shadows (issue #269)", () => {
   assert.deepStrictEqual(scanSource('<div className="shadow-black/5">x</div>\n', "Card.tsx"), []);
 });
 
+test("glow-shadow catches every chromatic Tailwind shadow color (issue #708)", () => {
+  const glow = (cls) => scanSource(`<div className="rounded-xl ${cls}">Pro</div>\n`, "Pricing.tsx").filter((f) => f.rule === "glow-shadow").map((f) => f.line);
+  for (const cls of ["shadow-lg shadow-emerald-500/50", "shadow-lg shadow-rose-500/40", "shadow-red-500", "shadow-orange-500", "shadow-amber-400", "shadow-yellow-300", "shadow-lime-500", "shadow-green-600", "shadow-emerald-500", "hover:shadow-rose-500/40"]) {
+    assert.deepStrictEqual(glow(cls), [1], cls);
+  }
+  // Neutral palettes and a size alone stay quiet.
+  for (const cls of ["shadow-black/10", "shadow-white/10", "shadow-gray-200", "shadow-slate-900/10", "shadow-zinc-950/20", "shadow-neutral-500", "shadow-stone-400", "shadow-lg"]) {
+    assert.deepStrictEqual(glow(cls), [], cls);
+  }
+});
+
 test("glow-shadow skips inset accent bars with no blur (#111)", () => {
   const bars = [
     ".line.highlighted {",
