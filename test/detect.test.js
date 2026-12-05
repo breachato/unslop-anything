@@ -526,6 +526,27 @@ test("buzzword-copy flags common filler from issue #405", () => {
   assert.deepStrictEqual(buzz("const allInOne = true;\n", "a.ts"), []);
 });
 
+test("buzzword-copy flags game-changing and game-changers (issue #717)", () => {
+  const buzz = (src, file) => scanSource(src, file).filter((f) => f.rule === "buzzword-copy").map((f) => f.line);
+  const hero = [
+    "<p>A game-changing way to plan your week.</p>",
+    "<p>A Game Changing app for teams.</p>",
+    "<p>Gamechanging sync.</p>",
+    "<p>Built by game-changers.</p>",
+    "<p>Made for game changers.</p>",
+    "<p>A game changer for small teams.</p>",
+    "<p>A game-changer.</p>",
+  ].join("\n") + "\n";
+  assert.deepStrictEqual(buzz(hero, "Hero.tsx"), [1, 2, 3, 4, 5, 6, 7]);
+  // Identifiers stay quiet, as in #656.
+  assert.deepStrictEqual(buzz([
+    '<a href="/blog/game-changing-ideas">Read the post</a>',
+    '<div className="game-changing-banner">New</div>',
+    "const gameChangingFeature = true;",
+    "<p>Gamechangers</p>",
+  ].join("\n") + "\n", "Hero.tsx"), []);
+});
+
 test("buzzword-copy skips all-in-one inside identifiers, not copy (issue #475)", () => {
   // Issue #475: all-in-one in a URL slug, a class name, an i18n key or a CSS
   // selector is an identifier, never copy shown to a user.
