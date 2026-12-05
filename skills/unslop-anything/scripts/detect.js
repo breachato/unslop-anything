@@ -3160,6 +3160,10 @@ const rules = [
         if (/^(?:name|icon)=/.test(m[0]) && formField.test(ownerTagName(code, m.index) ?? "")) continue;
         return [m.index];
       }
+      // A View-based toolbar takes Material's menu icon as a drawable: ic_menu_24,
+      // baseline_menu_24, ic_baseline_menu_24 (#724), as sparkle-icon reads them (#572).
+      const drawable = /(?<=@drawable\/|\bR\.drawable\.)(?:ic_)?(?:(?:baseline|outline|round|sharp|twotone)_)?menu(?:_\d+)?\b/.exec(code);
+      if (drawable) return [drawable.index];
       // Compose Material 2 passes the drawer as a Scaffold argument (issue #462).
       let spent = 0;
       for (const m of matches(/\bScaffold\s*\(/g, code)) {
