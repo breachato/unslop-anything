@@ -7548,6 +7548,21 @@ test("decorative-blob flags blurred colored blobs and stays quiet otherwise (iss
   assert.deepStrictEqual(blobLines(`<div className="absolute rounded-full bg-white bg-opacity-50 blur-3xl" />\n`), []);
 });
 
+test("decorative-blob reads shadcn theme colors like bg-primary/20 (issue #712)", () => {
+  const blobLines = (src) =>
+    scanSource(src, "Hero.tsx", { kind: "web" }).filter((f) => f.rule === "decorative-blob").map((f) => f.line);
+  const blob = (bg, blur = "blur-3xl") => `<div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 rounded-full ${bg} ${blur}" />\n`;
+  for (const bg of ["bg-primary/20", "bg-primary", "bg-destructive/30"]) {
+    assert.deepStrictEqual(blobLines(blob(bg)), [1], bg);
+  }
+  assert.deepStrictEqual(blobLines(blob("bg-primary", "blur-[100px]")), [1]);
+  // Neutral surface tokens stay quiet, and so does a small blur.
+  for (const bg of ["bg-background", "bg-foreground/10", "bg-muted", "bg-card", "bg-popover", "bg-border", "bg-secondary", "bg-white/10", "bg-black/20", "bg-primary-foreground"]) {
+    assert.deepStrictEqual(blobLines(blob(bg)), [], bg);
+  }
+  assert.deepStrictEqual(blobLines(blob("bg-primary/20", "blur-sm")), []);
+});
+
 test("decorative-blob flags plain CSS blobs in stylesheets and style blocks (issue #574)", () => {
   const blob = (src, file) =>
     scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "decorative-blob").map((f) => f.rule);

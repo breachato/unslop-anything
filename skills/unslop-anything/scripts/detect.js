@@ -3582,7 +3582,9 @@ const rules = [
         const arbitrary = /(?<![\w-])blur-\[(\d+)px\](?![\w-])/.exec(c);
         const largeBlur = /(?<![\w-])blur-(?:2xl|3xl)(?![\w-])/.test(c) || (arbitrary && +arbitrary[1] >= 40);
         if (!largeBlur) continue;
-        if (!/(?<![\w-])bg-(?!(?:gray|slate|zinc|neutral|stone|opacity)-)[a-z]+-\d{2,3}(?:\/\d+)?(?![\w-])/.test(c)) continue;
+        // shadcn/ui colors a blob with a theme token, bg-primary/20 (#712). The surface tokens
+        // (background, muted, card, secondary...) are neutral and stay quiet.
+        if (!/(?<![\w-])bg-(?:(?!(?:gray|slate|zinc|neutral|stone|opacity)-)[a-z]+-\d{2,3}|primary|destructive)(?:\/\d+)?(?![\w-])/.test(c)) continue;
         hits.push(m.index);
       }
       // Plain CSS (#574): position absolute/fixed, full radius, filter:blur >= 40px,
