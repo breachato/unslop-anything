@@ -4699,6 +4699,18 @@ test("glass-everywhere counts UIKit UIBlurEffect surfaces (issue #466)", () => {
   assert.deepStrictEqual(scanSource(three, "Blur.swift").map((f) => f.rule), ["glass-everywhere"]);
 });
 
+test("glass-everywhere counts GlassView from expo-glass-effect (issue #747)", () => {
+  const glassLines = (src) =>
+    scanSource(src, "HomeScreen.tsx", { kind: "mobile" }).filter((f) => f.rule === "glass-everywhere").map((f) => f.line);
+  const imp = 'import { GlassView, GlassContainer } from "expo-glass-effect";\n';
+  const three = "<GlassView style={s.header} />\n<GlassView style={s.card} />\n<GlassView style={s.tabBar} />\n";
+  assert.deepStrictEqual(glassLines(imp + three), [2]);
+  // The container is not a surface of its own: two views inside it stay under the bar.
+  assert.deepStrictEqual(glassLines(imp + "<GlassContainer>\n  <GlassView style={s.a} />\n  <GlassView style={s.b} />\n</GlassContainer>\n"), []);
+  // The import and a TypeScript generic are not surfaces.
+  assert.deepStrictEqual(glassLines(imp + "const ref = useRef<GlassView>(null);\n<GlassView style={s.a} />\n<GlassView style={s.b} />\n"), []);
+});
+
 test("tracked-caps-label catches leading-dot Tailwind tracking and rem letter-spacing", () => {
   assert.deepStrictEqual(
     scanSource('<p className="uppercase tracking-[.2em]">Features</p>', "Eyebrow.tsx").map((f) => f.rule),
