@@ -4351,6 +4351,16 @@ test("sparkle-icon flags Flutter's rounded, outlined and sharp sparkle icons (is
   assert.deepStrictEqual(sparkleLines("const prefs = { auto_fix_high_rounded: 1 };\n"), []);
 });
 
+test("sparkle-icon flags Flutter's CupertinoIcons.sparkles (issue #759)", () => {
+  const sparkleLines = (src) => scanSource(src, "lib/note_page.dart", { kind: "mobile" }).filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
+  assert.deepStrictEqual(sparkleLines("CupertinoButton(onPressed: summarize, child: const Icon(CupertinoIcons.sparkles))\n"), [1]);
+  assert.deepStrictEqual(sparkleLines("final icon = CupertinoIcons.sparkles;\n"), [1]);
+  // Other Cupertino icons, and a variable named sparkles, stay quiet.
+  for (const src of ["const Icon(CupertinoIcons.star)\n", "const Icon(CupertinoIcons.star_fill)\n", "final sparkles = 3;\n"]) {
+    assert.deepStrictEqual(sparkleLines(src), [], src);
+  }
+});
+
 test("sparkle-icon flags react-icons sparkle names, not unrelated icons", () => {
   const sparkleLines = (src) => scanSource(src, "Ai.tsx").filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
   // Issue #197: the repro.
