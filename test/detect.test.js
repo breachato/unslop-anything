@@ -4235,6 +4235,22 @@ test("sparkle-icon flags Android sparkle drawables, not settings keys (issue #57
   assert.deepStrictEqual(sparkleLines(layout('<ImageButton android:src="@drawable/ic_awesome_24" />'), "toolbar.xml"), []);
 });
 
+test("sparkle-icon flags Flutter's rounded, outlined and sharp sparkle icons (issue #727)", () => {
+  const sparkleLines = (src) => scanSource(src, "ai_button.dart", { kind: "mobile" }).filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
+  for (const base of ["auto_awesome", "auto_fix_high", "auto_fix_normal", "auto_fix_off"]) {
+    for (const style of ["_rounded", "_outlined", "_sharp"]) {
+      assert.deepStrictEqual(sparkleLines(`const Icon(Icons.${base}${style})\n`), [1], base + style);
+    }
+  }
+  // Different icons, in any style, stay quiet.
+  for (const icon of ["auto_awesome_mosaic", "auto_awesome_motion", "auto_awesome_mosaic_rounded", "auto_awesome_motion_sharp"]) {
+    assert.deepStrictEqual(sparkleLines(`const Icon(Icons.${icon})\n`), [], icon);
+  }
+  // A key or a variable named like the icon is not an icon (#476).
+  assert.deepStrictEqual(sparkleLines("final auto_fix_high_rounded = true;\n"), []);
+  assert.deepStrictEqual(sparkleLines("const prefs = { auto_fix_high_rounded: 1 };\n"), []);
+});
+
 test("sparkle-icon flags react-icons sparkle names, not unrelated icons", () => {
   const sparkleLines = (src) => scanSource(src, "Ai.tsx").filter((f) => f.rule === "sparkle-icon").map((f) => f.line);
   // Issue #197: the repro.
