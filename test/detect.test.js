@@ -7337,6 +7337,20 @@ test("slop-gradient catches Flutter SweepGradient and SwiftUI EllipticalGradient
   );
 });
 
+test("slop-gradient catches SwiftUI .angularGradient and .conicGradient shape styles (issue #718)", () => {
+  const lines = (src, file) => scanSource(src, file).filter((f) => f.rule === "slop-gradient").map((f) => f.line);
+  const angular = (stops) => `Circle()\n  .fill(.angularGradient(colors: [${stops}], center: .center, startAngle: .zero, endAngle: .degrees(360)))\n`;
+  const conic = (stops) => `Circle()\n  .strokeBorder(.conicGradient(colors: [${stops}], center: .center), lineWidth: 4)\n`;
+  assert.deepStrictEqual(lines(angular(".purple, .pink, .purple"), "Ring.swift"), [2]);
+  assert.deepStrictEqual(lines(conic(".indigo, .pink"), "Ring.swift"), [2]);
+  // Stops outside the palette stay quiet.
+  assert.deepStrictEqual(lines(angular(".blue, .teal"), "Ring.swift"), []);
+  assert.deepStrictEqual(lines(conic(".orange, .yellow"), "Ring.swift"), []);
+  // So does a file named for an icon, logo or brand.
+  assert.deepStrictEqual(lines(angular(".purple, .pink"), "AppIcon.swift"), []);
+  assert.deepStrictEqual(lines(conic(".indigo, .pink"), "BrandLogo.swift"), []);
+});
+
 test("drawer-nav flags Lucide's Menu only when it is imported from Lucide (issue #518)", () => {
   const lines = (src, kind = "mobile", file = "Header.tsx") =>
     scanSource(src, file, { kind }).filter((f) => f.rule === "drawer-nav").map((f) => f.line);
